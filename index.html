@@ -137,12 +137,6 @@ html, body {
 #hb-title {
   font-family: 'Pacifico', cursive;
   font-size: clamp(52px, 10vw, 120px);
-  background: linear-gradient(135deg, #ffd700, #ff6b9d, #c44dff, #00d2ff, #ffd700);
-  background-size: 300% 300%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: grad 4s ease infinite;
   filter: drop-shadow(0 0 30px rgba(255,215,0,0.55));
 }
 @keyframes grad {
@@ -150,7 +144,17 @@ html, body {
   50%{background-position:100% 50%}
   100%{background-position:0% 50%}
 }
-.hb-letter { display: inline-block; opacity: 0; transform: translateY(80px) rotate(-15deg); }
+.hb-letter { 
+  display: inline-block; 
+  opacity: 0; 
+  transform: translateY(80px) rotate(-15deg); 
+  background: linear-gradient(135deg, #ffd700, #ff6b9d, #c44dff, #00d2ff, #ffd700);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: grad 4s ease infinite;
+}
 #hb-sub {
   font-family: 'Fredoka One', cursive;
   font-size: clamp(22px, 5vw, 42px);
