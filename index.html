@@ -365,23 +365,8 @@ function initGiftBox(){
   // ─── Box body — rounded/beveled with extruded shape ───
   // Build a rounded-rect prism by extruding a rounded shape
   function roundedBoxGeom(w, h, d, r){
-    const shape = new THREE.Shape();
-    const x = -w/2, y = -d/2;
-    shape.moveTo(x+r, y);
-    shape.lineTo(x+w-r, y);
-    shape.quadraticCurveTo(x+w, y, x+w, y+r);
-    shape.lineTo(x+w, y+d-r);
-    shape.quadraticCurveTo(x+w, y+d, x+w-r, y+d);
-    shape.lineTo(x+r, y+d);
-    shape.quadraticCurveTo(x, y+d, x, y+d-r);
-    shape.lineTo(x, y+r);
-    shape.quadraticCurveTo(x, y, x+r, y);
-    const geom = new THREE.ExtrudeGeometry(shape, {
-      depth: h, bevelEnabled: true, bevelThickness: 0.06,
-      bevelSize: 0.06, bevelSegments: 4, curveSegments: 12
-    });
-    geom.rotateX(-Math.PI/2);
-    geom.translate(0, h/2, 0);
+    // Use standard BoxGeometry to ensure it properly renders as a box
+    const geom = new THREE.BoxGeometry(w, h, d);
     return geom;
   }
 
