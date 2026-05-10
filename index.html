@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday! 🎉</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Fredoka+One&family=Creepster&display=swap" rel="stylesheet">
+
+<!-- ═══ LIBRARIES (CDN) ═══ -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #08000f;
+  font-family: 'Fredoka One', cursive;
+  color: #fff;
+}
+
+/* ── STARS ── */
+#stars-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+.scene {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+}
+.scene.hidden { opacity: 0; pointer-events: none; }
+
+/* ══════════════════════════════════
+   SCENE 1 — 3D GIFT BOX
+══════════════════════════════════ */
+#scene1 {
+  flex-direction: column;
+  background: radial-gradient(ellipse at 50% 60%, #16003f 0%, #08000f 100%);
+}
+#three-container {
+  width: 100%; height: 100%;
+  position: absolute; inset: 0;
+  cursor: pointer;
+}
+
+#hint {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+  color: rgba(255,255,255,0.55); font-size: 14px; letter-spacing: 4px;
+  z-index: 20; font-family: 'Fredoka One', cursive;
+  text-shadow: 0 0 12px rgba(255,255,255,0.3);
+}
+
+#pull-tag {
+  position: fixed;
+  top: 50%; left: 50%; transform: translate(-50%, -200px) rotate(-6deg);
+  background: linear-gradient(135deg, #fff5fa, #ffd0e6);
+  border: 2px solid #ec407a;
+  border-radius: 10px 10px 10px 2px;
+  padding: 7px 14px; font-size: 14px; color: #ad1457;
+  font-family: 'Fredoka One', cursive;
+  box-shadow: 2px 4px 12px rgba(0,0,0,0.45);
+  white-space: nowrap; z-index: 21; cursor: grab;
+  pointer-events: none;
+}
+#pull-tag::after {
+  content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: #ec407a;
+}
+
+/* ══════════════════════════════════
+   EXPLOSION LAYER
+══════════════════════════════════ */
+#flash-overlay {
+  position: fixed; inset: 0; background: white; opacity: 0;
+  pointer-events: none; z-index: 200;
+}
+
+#mf-wrap {
+  position: fixed; inset: 0; z-index: 150; pointer-events: none; opacity: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+#starburst {
+  position: absolute;
+  width: 520px; height: 520px;
+  background: conic-gradient(from 0deg,
+    #ff6b9d,#ffd700,#c44dff,#ff9f43,#00d2ff,
+    #ff6b9d,#ffd700,#c44dff,#ff9f43,#00d2ff,#ff6b9d);
+  clip-path: polygon(50% 0%,57% 34%,93% 15%,68% 45%,100% 50%,
+    68% 55%,93% 85%,57% 66%,50% 100%,43% 66%,
+    7% 85%,32% 55%,0% 50%,32% 45%,7% 15%,43% 34%);
+  opacity: 0; transform: scale(0);
+}
+#mf-emoji {
+  font-size: 180px; line-height: 1; position: relative; z-index: 2;
+  filter: drop-shadow(0 0 40px rgba(255,107,157,1));
+  transform: scale(0);
+}
+#fah-text {
+  font-family: 'Pacifico', cursive; font-size: 92px;
+  color: #ffd700; text-shadow: 0 0 24px #ff6b9d, 6px 6px 0 #c44dff;
+  transform: scale(0); opacity: 0; margin-top: 12px;
+  position: relative; z-index: 2;
+}
+
+/* ══════════════════════════════════
+   SCENE 3 — WONKA TUNNEL
+══════════════════════════════════ */
+#scene3 {
+  z-index: 30; opacity: 0;
+  background: #000;
+}
+#tunnel-3d {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+#wonka-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 3;
+}
+#strobe {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: white; opacity: 0;
+}
+
+/* ══════════════════════════════════
+   SCENE 4 — HAPPY BIRTHDAY
+══════════════════════════════════ */
+#scene4 {
+  z-index: 40; opacity: 0; flex-direction: column;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, #2d0a5e 0%, #08000f 100%);
+}
+#hb-container { text-align: center; padding: 40px; }
+#hb-title {
+  font-family: 'Pacifico', cursive;
+  font-size: clamp(52px, 10vw, 120px);
+  background: linear-gradient(135deg, #ffd700, #ff6b9d, #c44dff, #00d2ff, #ffd700);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: grad 4s ease infinite;
+  filter: drop-shadow(0 0 30px rgba(255,215,0,0.55));
+}
+@keyframes grad {
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+.hb-letter { display: inline-block; opacity: 0; transform: translateY(80px) rotate(-15deg); }
+#hb-sub {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(22px, 5vw, 42px);
+  color: rgba(255,255,255,0.9);
+  opacity: 0;
+  text-shadow: 0 0 20px rgba(196,77,255,0.7);
+  margin-top: 16px;
+}
+#sparkle-canvas { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<!-- SCENE 1 — 3D Gift Box -->
+<div class="scene" id="scene1">
+  <div id="three-container"></div>
+</div>
+<div id="pull-tag">✨ Click the box</div>
+<div id="hint">CLICK THE BOX TO OPEN</div>
+
+<!-- EXPLOSION LAYERS -->
+<div id="flash-overlay"></div>
+<div id="mf-wrap">
+  <div id="starburst"></div>
+  <div id="mf-emoji">🖕</div>
+  <div id="fah-text">FAH!</div>
+</div>
+
+<!-- SCENE 3 — Wonka Tunnel -->
+<div class="scene hidden" id="scene3">
+  <canvas id="tunnel-3d"></canvas>
+  <canvas id="wonka-canvas"></canvas>
+  <div id="strobe"></div>
+</div>
+
+<!-- SCENE 4 — Happy Birthday -->
+<canvas id="sparkle-canvas"></canvas>
+<div class="scene hidden" id="scene4">
+  <div id="hb-container">
+    <div id="hb-title"></div>
+    <div id="hb-sub">Wishing you all the joy in the world 🎊</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const raf = requestAnimationFrame;
+
+// ═══════════════════════════════════════════
+// AUDIO ASSETS
+// ═══════════════════════════════════════════
+
+// ═══════════════════════════════════════════
+// FAAAH SOUND — local MP3 file
+// ═══════════════════════════════════════════
+const fahSound = new Howl({
+  src: ['fahhhhh.mp3'],
+  volume: 0.9,
+  html5: true
+});
+
+function playFah(){
+  fahSound.play();
+}
+
+// ═══════════════════════════════════════════
+// CIRCUS MUSIC — local circ.mp3 via Howler
+// Plays the first 20 seconds, then fades out
+// ═══════════════════════════════════════════
+let circusHowl = null;
+
+function startCircusMusic(){
+  if(circusHowl && circusHowl.playing()) return;
+  circusHowl = new Howl({
+    src: ['circ.mp3'],
+    volume: 0.55,
+    html5: true,
+    onplay: () => {
+      // Auto-fade after 18s (leaving 2s for fade-out)
+      setTimeout(() => {
+        if(circusHowl) circusHowl.fade(circusHowl.volume(), 0, 1500);
+      }, 18000);
+      setTimeout(() => {
+        if(circusHowl){ circusHowl.stop(); circusHowl.unload(); circusHowl = null; }
+      }, 20000);
+    }
+  });
+  circusHowl.play();
+}
+
+function stopCircusMusic(fadeMs = 1500){
+  if(!circusHowl) return;
+  circusHowl.fade(circusHowl.volume(), 0, fadeMs);
+  setTimeout(() => {
+    if(circusHowl){ circusHowl.stop(); circusHowl.unload(); circusHowl = null; }
+  }, fadeMs + 100);
+}
+
+// ═══════════════════════════════════════════
+// STARS BACKGROUND
+// ═══════════════════════════════════════════
+(function(){
+  const cv = $('stars-canvas'), ctx = cv.getContext('2d');
+  let stars = [];
+  function resize(){
+    cv.width = innerWidth; cv.height = innerHeight; stars = [];
+    const n = Math.floor(innerWidth * innerHeight / 3000);
+    const cols = ['#fff','#ffd700','#c44dff','#ff6b9d','#00d2ff'];
+    for(let i=0; i<n; i++) stars.push({
+      x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+      r: Math.random()*1.6+0.3, a: Math.random(),
+      da: (Math.random()*0.007+0.002)*(Math.random()<.5?1:-1),
+      c: cols[Math.floor(Math.random()*5)]
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(const s of stars){
+      s.a += s.da; if(s.a>1||s.a<0.1) s.da*=-1;
+      ctx.save(); ctx.globalAlpha = Math.max(0.1, s.a);
+      ctx.fillStyle = s.c; ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill(); ctx.restore();
+    }
+    raf(draw);
+  }
+  addEventListener('resize', resize); resize(); draw();
+})();
+
+
+// ═══════════════════════════════════════════
+// 3D GIFT BOX (Three.js)
+// ═══════════════════════════════════════════
+let scene3D, camera3D, renderer3D, giftGroup, lid3D, bow3D, ribbonGroup, threadGroup;
+let boxFloatTime = 0;
+let boxClickable = true;
+let boxOpened = false;
+
+function initGiftBox(){
+  const container = $('three-container');
+  scene3D = new THREE.Scene();
+
+  const aspect = innerWidth / innerHeight;
+  camera3D = new THREE.PerspectiveCamera(45, aspect, 0.1, 100);
+  camera3D.position.set(0, 1.5, 7);
+  camera3D.lookAt(0, 0, 0);
+
+  renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer3D.setSize(innerWidth, innerHeight);
+  renderer3D.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer3D.shadowMap.enabled = true;
+  renderer3D.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer3D.domElement);
+
+  // ─── LIGHTING (3-point + accents) ───
+  const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+  scene3D.add(ambient);
+  const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.4);
+  keyLight.position.set(5, 9, 6);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.camera.near = 0.5;
+  keyLight.shadow.camera.far = 30;
+  keyLight.shadow.camera.left = -5;
+  keyLight.shadow.camera.right = 5;
+  keyLight.shadow.camera.top = 5;
+  keyLight.shadow.camera.bottom = -5;
+  keyLight.shadow.bias = -0.0005;
+  scene3D.add(keyLight);
+  const fillLight = new THREE.DirectionalLight(0xc88aff, 0.65);
+  fillLight.position.set(-4, 4, 2);
+  scene3D.add(fillLight);
+  const rimLight = new THREE.PointLight(0xff6b9d, 1.2, 15);
+  rimLight.position.set(0, 1.5, -3);
+  scene3D.add(rimLight);
+  // Underlight for glow
+  const underLight = new THREE.PointLight(0xffd700, 0.5, 8);
+  underLight.position.set(0, -2, 0);
+  scene3D.add(underLight);
+
+  // ─── REFLECTIVE GROUND ───
+  const groundGeom = new THREE.CircleGeometry(8, 64);
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: 0x1a0833,
+    roughness: 0.15,
+    metalness: 0.85,
+    emissive: 0x0a0420,
+    emissiveIntensity: 0.3
+  });
+  const ground = new THREE.Mesh(groundGeom, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -1.5;
+  ground.receiveShadow = true;
+  scene3D.add(ground);
+  // Glowing ring under the gift
+  const ringGeom = new THREE.RingGeometry(1.4, 1.8, 64);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xffd700, transparent: true, opacity: 0.4, side: THREE.DoubleSide
+  });
+  const glowRing = new THREE.Mesh(ringGeom, ringMat);
+  glowRing.rotation.x = -Math.PI/2;
+  glowRing.position.y = -1.49;
+  scene3D.add(glowRing);
+  scene3D.userData.glowRing = glowRing;
+
+  // Box group (so we can float the whole thing)
+  giftGroup = new THREE.Group();
+  scene3D.add(giftGroup);
+
+  // ─── Box body — rounded/beveled with extruded shape ───
+  // Build a rounded-rect prism by extruding a rounded shape
+  function roundedBoxGeom(w, h, d, r){
+    const shape = new THREE.Shape();
+    const x = -w/2, y = -d/2;
+    shape.moveTo(x+r, y);
+    shape.lineTo(x+w-r, y);
+    shape.quadraticCurveTo(x+w, y, x+w, y+r);
+    shape.lineTo(x+w, y+d-r);
+    shape.quadraticCurveTo(x+w, y+d, x+w-r, y+d);
+    shape.lineTo(x+r, y+d);
+    shape.quadraticCurveTo(x, y+d, x, y+d-r);
+    shape.lineTo(x, y+r);
+    shape.quadraticCurveTo(x, y, x+r, y);
+    const geom = new THREE.ExtrudeGeometry(shape, {
+      depth: h, bevelEnabled: true, bevelThickness: 0.06,
+      bevelSize: 0.06, bevelSegments: 4, curveSegments: 12
+    });
+    geom.rotateX(-Math.PI/2);
+    geom.translate(0, h/2, 0);
+    return geom;
+  }
+
+  const boxMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe91e63,
+    roughness: 0.32,
+    metalness: 0.15,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.2,
+    emissive: 0x4a0020,
+    emissiveIntensity: 0.18,
+  });
+  const boxBody = new THREE.Mesh(roundedBoxGeom(2.4, 1.6, 2.4, 0.12), boxMat);
+  boxBody.position.y = -0.7;  // bottom sits at ground (-1.5), top at +0.1
+  boxBody.castShadow = true;
+  boxBody.receiveShadow = true;
+  giftGroup.add(boxBody);
+
+  // ─── Lid — slightly larger, more chamfered ───
+  const lidMat = new THREE.MeshPhysicalMaterial({
+    color: 0xff5294,
+    roughness: 0.25,
+    metalness: 0.2,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.15,
+    emissive: 0x4a0020,
+    emissiveIntensity: 0.22,
+  });
+  lid3D = new THREE.Mesh(roundedBoxGeom(2.62, 0.5, 2.62, 0.1), lidMat);
+  lid3D.position.y = 0.35;  // sits directly on top of box body (top at 0.1 + lid half-height 0.25)
+  lid3D.castShadow = true;
+  giftGroup.add(lid3D);
+
+  // ─── White satin ribbon with gold edges ───
+  const ribbonMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.25,
+    metalness: 0.35,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.1,
+    emissive: 0xffeeff,
+    emissiveIntensity: 0.12,
+  });
+  const ribbonEdgeMat = new THREE.MeshStandardMaterial({
+    color: 0xffd700,
+    roughness: 0.2,
+    metalness: 0.8,
+    emissive: 0xffd700,
+    emissiveIntensity: 0.3,
+  });
+  const RW = 0.34;     // ribbon width
+  const REDGE = 0.04;  // gold edge stripe
+
+  // Ribbon around body — vertical bands on all 4 sides
+  function addRibbonBand(width, height, depth, pos, rotY){
+    const grp = new THREE.Group();
+    const main = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), ribbonMat);
+    grp.add(main);
+    // Gold edges
+    const edgeT = new THREE.Mesh(new THREE.BoxGeometry(width+0.01, REDGE, depth+0.01), ribbonEdgeMat);
+    edgeT.position.y = height/2 - REDGE/2;
+    grp.add(edgeT);
+    const edgeB = new THREE.Mesh(new THREE.BoxGeometry(width+0.01, REDGE, depth+0.01), ribbonEdgeMat);
+    edgeB.position.y = -height/2 + REDGE/2;
+    grp.add(edgeB);
+    grp.position.set(pos[0], pos[1], pos[2]);
+    if(rotY) grp.rotation.y = rotY;
+    giftGroup.add(grp);
+  }
+  // Front, back, left, right vertical ribbon — aligned with body center at y=-0.7
+  addRibbonBand(RW, 1.6, 0.025, [0, -0.7, 1.225], 0);
+  addRibbonBand(RW, 1.6, 0.025, [0, -0.7, -1.225], 0);
+  addRibbonBand(0.025, 1.6, RW, [1.225, -0.7, 0], 0);
+  addRibbonBand(0.025, 1.6, RW, [-1.225, -0.7, 0], 0);
+
+  // Top ribbon on lid — crosses on top
+  const topRibX = new THREE.Group();
+  const topRibXMain = new THREE.Mesh(new THREE.BoxGeometry(RW, 0.52, 2.7), ribbonMat);
+  topRibX.add(topRibXMain);
+  const topEdge1 = new THREE.Mesh(new THREE.BoxGeometry(REDGE, 0.53, 2.71), ribbonEdgeMat);
+  topEdge1.position.x = RW/2 - REDGE/2;
+  topRibX.add(topEdge1);
+  const topEdge2 = new THREE.Mesh(new THREE.BoxGeometry(REDGE, 0.53, 2.71), ribbonEdgeMat);
+  topEdge2.position.x = -RW/2 + REDGE/2;
+  topRibX.add(topEdge2);
+  lid3D.add(topRibX);
+
+  const topRibZ = new THREE.Group();
+  const topRibZMain = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.52, RW), ribbonMat);
+  topRibZ.add(topRibZMain);
+  const topEdge3 = new THREE.Mesh(new THREE.BoxGeometry(2.71, 0.53, REDGE), ribbonEdgeMat);
+  topEdge3.position.z = RW/2 - REDGE/2;
+  topRibZ.add(topEdge3);
+  const topEdge4 = new THREE.Mesh(new THREE.BoxGeometry(2.71, 0.53, REDGE), ribbonEdgeMat);
+  topEdge4.position.z = -RW/2 + REDGE/2;
+  topRibZ.add(topEdge4);
+  lid3D.add(topRibZ);
+
+  // ─── CLASSIC BOW — two side loops + center knot + short tails ───
+  // Bow sits on top of the lid (in lid's local coordinates the lid top is at y = +0.25)
+  bow3D = new THREE.Group();
+  bow3D.position.set(0, 0.32, 0);
+
+  const bowMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.22,
+    metalness: 0.25,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.12,
+    emissive: 0xffeeff,
+    emissiveIntensity: 0.12,
+  });
+
+  // LEFT bow loop — flattened torus tilted to lay flat on lid
+  const loopGeom = new THREE.TorusGeometry(0.34, 0.1, 16, 40);
+  const loopLeft = new THREE.Mesh(loopGeom, bowMat);
+  loopLeft.position.set(-0.3, 0, 0);
+  loopLeft.rotation.x = Math.PI/2;           // lay flat horizontally
+  loopLeft.rotation.z = Math.PI/2;           // orient loop to point sideways
+  loopLeft.scale.set(1, 0.45, 1);            // squish thinner
+  bow3D.add(loopLeft);
+
+  // RIGHT bow loop — mirror
+  const loopRight = new THREE.Mesh(loopGeom, bowMat);
+  loopRight.position.set(0.3, 0, 0);
+  loopRight.rotation.x = Math.PI/2;
+  loopRight.rotation.z = Math.PI/2;
+  loopRight.scale.set(1, 0.45, 1);
+  bow3D.add(loopRight);
+
+  // CENTER KNOT — small wrapped block in the middle
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.22), bowMat);
+  knot.position.set(0, 0.02, 0);
+  bow3D.add(knot);
+
+  // TWO SHORT RIBBON TAILS hanging down the front of the lid
+  const tailGeom = new THREE.BoxGeometry(0.18, 0.02, 0.36);
+  const tailLeft = new THREE.Mesh(tailGeom, bowMat);
+  tailLeft.position.set(-0.09, -0.05, 0.18);
+  tailLeft.rotation.x = -0.4;
+  bow3D.add(tailLeft);
+  const tailRight = new THREE.Mesh(tailGeom, bowMat);
+  tailRight.position.set(0.09, -0.05, 0.18);
+  tailRight.rotation.x = -0.4;
+  bow3D.add(tailRight);
+
+  lid3D.add(bow3D);
+
+  // ─── Subtle floating sparkles around the gift ───
+  const sparkleGroup = new THREE.Group();
+  const sparkleColors = [0xffd700, 0xff6b9d, 0xc44dff, 0xffffff];
+  scene3D.userData.sparkles = [];
+  for(let i=0;i<14;i++){
+    const s = new THREE.Mesh(
+      new THREE.SphereGeometry(0.025, 6, 6),
+      new THREE.MeshBasicMaterial({
+        color: sparkleColors[i % sparkleColors.length],
+        transparent: true, opacity: 0.8
+      })
+    );
+    const radius = 2.6 + Math.random()*0.6;
+    const angle = (i/14) * Math.PI*2;
+    const height = 0.5 + Math.random()*1.8;
+    s.userData = {
+      radius, angle, height,
+      speed: 0.004 + Math.random()*0.006,
+      bobPhase: Math.random()*Math.PI*2,
+      pulseSpeed: 1 + Math.random()*2
+    };
+    sparkleGroup.add(s);
+    scene3D.userData.sparkles.push(s);
+  }
+  scene3D.add(sparkleGroup);
+
+  // ─── Dangling thread with tag (same as before, slightly nicer) ───
+  threadGroup = new THREE.Group();
+  threadGroup.position.set(0, 0.4, 0);
+  const threadMat = new THREE.MeshStandardMaterial({
+    color: 0xffd700, emissive: 0xffd700, emissiveIntensity: 0.5,
+    roughness: 0.3, metalness: 0.6
+  });
+  const segCount = 8;
+  threadGroup.segments = [];
+  for(let i=0;i<segCount;i++){
+    const segLen = 0.16;
+    const segGeom = new THREE.CylinderGeometry(0.012, 0.012, segLen, 8);
+    const seg = new THREE.Mesh(segGeom, threadMat);
+    seg.position.y = 0.5 + i*segLen;
+    threadGroup.add(seg);
+    threadGroup.segments.push(seg);
+  }
+  const tagGeom = new THREE.BoxGeometry(0.4, 0.22, 0.05);
+  const tagMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffd0e6,
+    emissive: 0xff80b0,
+    emissiveIntensity: 0.55,
+    clearcoat: 0.6,
+    roughness: 0.3
+  });
+  const tag = new THREE.Mesh(tagGeom, tagMat);
+  tag.position.y = 0.5 + segCount*0.16;
+  threadGroup.add(tag);
+  threadGroup.tag = tag;
+  lid3D.add(threadGroup);
+
+  // Click handling on the 3D canvas
+  renderer3D.domElement.addEventListener('click', () => {
+    if(boxClickable && !boxOpened) triggerOpen();
+  });
+  renderer3D.domElement.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if(boxClickable && !boxOpened) triggerOpen();
+  }, { passive: false });
+
+  // Hover
+  renderer3D.domElement.addEventListener('mousemove', (e) => {
+    if(boxOpened) return;
+    const nx = (e.clientX / innerWidth) * 2 - 1;
+    const ny = -((e.clientY / innerHeight) * 2 - 1);
+    giftGroup.userData.targetRotY = nx * 0.35;
+    giftGroup.userData.targetRotX = ny * 0.15;
+  });
+
+  // Resize
+  addEventListener('resize', () => {
+    camera3D.aspect = innerWidth / innerHeight;
+    camera3D.updateProjectionMatrix();
+    renderer3D.setSize(innerWidth, innerHeight);
+  });
+
+  // Animate
+  function animate3D(){
+    boxFloatTime += 0.015;
+    // Float
+    giftGroup.position.y = Math.sin(boxFloatTime) * 0.18;
+    // Smooth rotation toward mouse
+    const tRotY = giftGroup.userData.targetRotY || 0;
+    const tRotX = giftGroup.userData.targetRotX || 0;
+    giftGroup.rotation.y += (tRotY - giftGroup.rotation.y) * 0.05;
+    giftGroup.rotation.x += (tRotX - giftGroup.rotation.x) * 0.05;
+    // Add subtle idle rotation
+    if(!boxOpened) giftGroup.rotation.y += 0.002;
+
+    // Thread sway
+    if(threadGroup && !boxOpened){
+      const segs = threadGroup.segments;
+      for(let i=0;i<segs.length;i++){
+        const phase = boxFloatTime*1.5 + i*0.3;
+        const swayX = Math.sin(phase) * 0.04 * (i/segs.length);
+        const swayZ = Math.cos(phase*0.7) * 0.03 * (i/segs.length);
+        segs[i].position.x = swayX;
+        segs[i].position.z = swayZ;
+        // Rotate seg to align
+        if(i>0){
+          const prev = segs[i-1];
+          segs[i].lookAt(prev.position);
+          segs[i].rotateX(Math.PI/2);
+        }
+      }
+      // Tag follows top segment
+      const topSeg = segs[segs.length-1];
+      threadGroup.tag.position.x = topSeg.position.x;
+      threadGroup.tag.position.z = topSeg.position.z;
+      threadGroup.tag.position.y = topSeg.position.y + 0.12;
+      threadGroup.tag.rotation.z = Math.sin(boxFloatTime*1.5) * 0.15;
+    }
+
+    // Orbit sparkles around the gift
+    if(scene3D.userData.sparkles){
+      for(const s of scene3D.userData.sparkles){
+        s.userData.angle += s.userData.speed;
+        const r = s.userData.radius;
+        const a = s.userData.angle;
+        s.position.x = Math.cos(a) * r;
+        s.position.z = Math.sin(a) * r;
+        s.position.y = s.userData.height + Math.sin(boxFloatTime*2 + s.userData.bobPhase) * 0.3;
+        // Pulse scale + opacity
+        const pulse = 0.6 + Math.abs(Math.sin(boxFloatTime * s.userData.pulseSpeed)) * 0.6;
+        s.scale.setScalar(pulse);
+        s.material.opacity = pulse * 0.9;
+      }
+    }
+
+    // Pulse glow ring under gift
+    if(scene3D.userData.glowRing){
+      const r = scene3D.userData.glowRing;
+      const p = 0.7 + Math.sin(boxFloatTime*1.5)*0.3;
+      r.scale.set(p, p, p);
+      r.material.opacity = 0.3 + Math.sin(boxFloatTime*1.5)*0.15;
+    }
+
+    renderer3D.render(scene3D, camera3D);
+    raf(animate3D);
+  }
+  animate3D();
+}
+
+// ═══════════════════════════════════════════
+// EXPLOSION — using GSAP timeline + canvas-confetti
+// ═══════════════════════════════════════════
+function triggerOpen(){
+  if(boxOpened) return;
+  boxOpened = true;
+  $('hint').style.display = 'none';
+  gsap.to('#pull-tag', { opacity: 0, duration: 0.2 });
+
+  // Shake the gift box
+  const tl = gsap.timeline();
+  tl.to(giftGroup.rotation, {
+    z: 0.15, duration: 0.05, repeat: 8, yoyo: true, ease: 'power1.inOut'
+  });
+  // Lid flies off
+  tl.to(lid3D.position, { y: 4.5, duration: 0.6, ease: 'power2.out' }, 0.3);
+  tl.to(lid3D.rotation, { x: 1.2, z: 0.8, duration: 0.6, ease: 'power1.out' }, 0.3);
+
+  // Trigger explosion sequence
+  setTimeout(doExplosion, 350);
+}
+
+function doExplosion(){
+  // White flash
+  const fl = $('flash-overlay');
+  gsap.set(fl, { opacity: 1 });
+  gsap.to(fl, { opacity: 0, duration: 0.6, delay: 0.1 });
+
+  // Hide gift scene
+  gsap.to('#scene1', { opacity: 0, duration: 0.4 });
+  setTimeout(() => $('scene1').classList.add('hidden'), 400);
+
+  // PROPER CONFETTI via canvas-confetti library
+  const confettiBurst = () => {
+    confetti({
+      particleCount: 220,
+      spread: 360,
+      startVelocity: 55,
+      origin: { x: 0.5, y: 0.5 },
+      colors: ['#ff6b9d','#c44dff','#ffd700','#ff9f43','#00d2ff','#ff4757','#2ed573','#1e90ff'],
+      ticks: 250,
+      gravity: 1.1,
+      scalar: 1.1,
+    });
+  };
+  confettiBurst();
+  setTimeout(() => confetti({ particleCount: 120, spread: 180, origin: { x: 0.3, y: 0.6 }, colors: ['#ff6b9d','#ffd700','#c44dff'] }), 200);
+  setTimeout(() => confetti({ particleCount: 120, spread: 180, origin: { x: 0.7, y: 0.6 }, colors: ['#00d2ff','#ff9f43','#ffd700'] }), 350);
+
+  // ─── Middle finger reveal — clear and bold ───
+  const mfWrap = $('mf-wrap');
+  const sb = $('starburst');
+  const mf = $('mf-emoji');
+  const fah = $('fah-text');
+
+  gsap.set(mfWrap, { opacity: 1 });
+
+  // Starburst spins
+  gsap.fromTo(sb,
+    { opacity: 0.9, scale: 0, rotation: 0 },
+    { opacity: 0, scale: 1.4, rotation: 540, duration: 1.1, ease: 'power2.out' }
+  );
+
+  // 🖕 slams in BIG
+  gsap.fromTo(mf,
+    { scale: 0, rotation: -180 },
+    { scale: 1.15, rotation: 0, duration: 0.35, ease: 'back.out(2)' }
+  );
+
+  // FAH! sound
+  setTimeout(playFah, 50);
+
+  // FAH! text pops in
+  setTimeout(() => {
+    gsap.fromTo(fah,
+      { scale: 0, opacity: 0, y: 30 },
+      { scale: 1, opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }
+    );
+  }, 350);
+
+  // Hold middle finger CLEARLY for 3 seconds, then transition
+  setTimeout(() => {
+    gsap.to(mfWrap, { opacity: 0, duration: 0.5 });
+    setTimeout(startWonkaScene, 400);
+  }, 3000);
+}
+
+// ═══════════════════════════════════════════
+// WONKA TUNNEL — 3D tunnel with creepy floating heads + melting finale
+// ═══════════════════════════════════════════
+let tunnelScene, tunnelCam, tunnelRenderer, tunnelGroup;
+let wonkaRunning = false;
+let wonkaStartTime = 0;
+
+function buildWonkaTunnel(){
+  const cv = $('tunnel-3d');
+  tunnelScene = new THREE.Scene();
+  tunnelScene.fog = new THREE.FogExp2(0x000000, 0.08);
+
+  tunnelCam = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 100);
+  tunnelCam.position.set(0, 0, 8);
+
+  tunnelRenderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  tunnelRenderer.setSize(innerWidth, innerHeight);
+  tunnelRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+  // Spooky lighting
+  const amb = new THREE.AmbientLight(0x4a1a4a, 0.3);
+  tunnelScene.add(amb);
+  const purplePt = new THREE.PointLight(0xff00aa, 1.5, 30);
+  purplePt.position.set(0, 0, 5);
+  tunnelScene.add(purplePt);
+  const greenPt = new THREE.PointLight(0x44ff44, 1.2, 25);
+  greenPt.position.set(5, 0, 0);
+  tunnelScene.add(greenPt);
+  const orangePt = new THREE.PointLight(0xff6600, 1.0, 25);
+  orangePt.position.set(-5, 0, 0);
+  tunnelScene.add(orangePt);
+
+  // Tunnel rings — receding cylinders for that Wonka tunnel rush feel
+  tunnelGroup = new THREE.Group();
+  tunnelScene.add(tunnelGroup);
+  for(let i=0;i<20;i++){
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(6, 0.1, 6, 24),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(i/20, 0.8, 0.5), wireframe: false })
+    );
+    ring.position.z = -i*2;
+    ring.userData = { speed: 0.15, baseHSL: i/20 };
+    tunnelGroup.add(ring);
+  }
+
+  // Creepy floating heads (low-poly sphere-creatures)
+  tunnelGroup.heads = [];
+  const headColors = [0xc83020, 0x44ff44, 0xff8800, 0xff0066, 0xaa00ff, 0x00ffff];
+  for(let i=0;i<14;i++){
+    const head = new THREE.Group();
+
+    // Skull base
+    const skull = new THREE.Mesh(
+      new THREE.SphereGeometry(0.6, 16, 16),
+      new THREE.MeshStandardMaterial({
+        color: headColors[i % headColors.length],
+        roughness: 0.4,
+        emissive: headColors[i % headColors.length],
+        emissiveIntensity: 0.3
+      })
+    );
+    skull.scale.y = 1.2;
+    head.add(skull);
+
+    // Bulging eyes
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.6 });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), eyeMat);
+    eyeL.position.set(-0.25, 0.15, 0.45);
+    head.add(eyeL);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), eyeMat);
+    eyeR.position.set(0.25, 0.15, 0.45);
+    head.add(eyeR);
+    // Pupils
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const pupL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pupilMat);
+    pupL.position.set(-0.25, 0.15, 0.6);
+    head.add(pupL);
+    const pupR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pupilMat);
+    pupR.position.set(0.25, 0.15, 0.6);
+    head.add(pupR);
+
+    // Open mouth
+    const mouth = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x1a0000 })
+    );
+    mouth.position.set(0, -0.2, 0.5);
+    mouth.scale.set(1.4, 1, 0.5);
+    head.add(mouth);
+
+    // Tentacle/wrigglers (centipede legs)
+    for(let j=0;j<6;j++){
+      const leg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.01, 0.5, 6),
+        new THREE.MeshStandardMaterial({ color: 0x222222 })
+      );
+      const angle = (j/6) * Math.PI*2;
+      leg.position.set(Math.cos(angle)*0.5, -0.3 + Math.sin(j*0.5)*0.2, Math.sin(angle)*0.5);
+      leg.rotation.z = Math.cos(angle) * 0.5;
+      leg.rotation.x = Math.sin(angle) * 0.5;
+      head.add(leg);
+      head.userData.legs = head.userData.legs || [];
+      head.userData.legs.push(leg);
+    }
+
+    // Random position in tunnel
+    head.position.set(
+      (Math.random()-0.5) * 6,
+      (Math.random()-0.5) * 4,
+      -Math.random() * 20 - 2
+    );
+    head.userData.baseY = head.position.y;
+    head.userData.vx = (Math.random()-0.5) * 0.04;
+    head.userData.vy = (Math.random()-0.5) * 0.04;
+    head.userData.vz = 0.1 + Math.random() * 0.15;
+    head.userData.spinSpeed = (Math.random()-0.5) * 0.05;
+    head.userData.bobPhase = Math.random() * Math.PI*2;
+    head.userData.scale = 0.7 + Math.random() * 0.6;
+    head.scale.setScalar(head.userData.scale);
+    head.userData.melted = false;
+    head.userData.exploded = false;
+    head.userData.meltStart = 17.0 + Math.random() * 0.8;
+    head.userData.explodeAt = 18.5 + Math.random() * 0.6;
+
+    tunnelGroup.add(head);
+    tunnelGroup.heads.push(head);
+  }
+
+  // Particle system for explosion shrapnel
+  tunnelGroup.shrapnel = [];
+
+  // 2D overlay canvas for additional creepy imagery + melting drips
+  setupWonkaOverlay();
+}
+
+let wonkaOverlayCtx;
+function setupWonkaOverlay(){
+  const cv = $('wonka-canvas');
+  cv.width = innerWidth; cv.height = innerHeight;
+  wonkaOverlayCtx = cv.getContext('2d');
+}
+
+function startWonkaScene(){
+  $('scene3').classList.remove('hidden');
+  gsap.to('#scene3', { opacity: 1, duration: 0.3 });
+
+  if(!tunnelScene) buildWonkaTunnel();
+  wonkaRunning = true;
+  wonkaStartTime = performance.now();
+
+  // Reset toy parade
+  parade = [];
+  initToyParade();
+
+  // Start music
+  startCircusMusic();
+
+  // Start strobe (will only flash during creepy phase)
+  startStrobe();
+
+  // Animate
+  animateWonka();
+
+  // After 5 seconds, transition to Happy Birthday
+  setTimeout(transitionToHB, 20000);
+}
+
+let strobeActive = false;
+function startStrobe(){
+  strobeActive = true;
+  const strobe = $('strobe');
+  function flash(){
+    if(!strobeActive) return;
+    // Only strobe during creepy phase (after 10s)
+    const elapsed = (performance.now() - wonkaStartTime) / 1000;
+    const intensity = elapsed < 10 ? 0 : Math.min(1, (elapsed - 10) / 2);
+    if(intensity > 0.05 && Math.random() < 0.25 * intensity){
+      gsap.to(strobe, { opacity: Math.random()*0.35*intensity, duration: 0.04 });
+      setTimeout(() => gsap.to(strobe, { opacity: 0, duration: 0.06 }), 40);
+    }
+    setTimeout(flash, 60 + Math.random()*150);
+  }
+  flash();
+}
+
+function animateWonka(){
+  if(!wonkaRunning) return;
+  const elapsed = (performance.now() - wonkaStartTime) / 1000;
+
+  // Rotate the tunnel slowly for rush feel
+  tunnelGroup.rotation.z += 0.005;
+
+  // Move rings forward (creates infinite tunnel)
+  for(const child of tunnelGroup.children){
+    if(child.geometry && child.geometry.type === 'TorusGeometry'){
+      child.position.z += child.userData.speed * 2;
+      if(child.position.z > 8){
+        child.position.z -= 40;
+      }
+      // Hue cycle
+      const hue = (child.userData.baseHSL + elapsed*0.3) % 1;
+      child.material.color.setHSL(hue, 0.9, 0.5);
+    }
+  }
+
+  // Update heads — hidden during first 10s (cute phase), fade in during creepy phase
+  const creepyFadeIn = Math.max(0, Math.min(1, (elapsed - 9.5) / 1.5));
+  for(const head of tunnelGroup.heads){
+    if(head.userData.exploded) continue;
+
+    // Visibility — fade in 3D creepy heads as cute toys turn dark
+    head.visible = creepyFadeIn > 0.05;
+    head.scale.setScalar(head.userData.scale * creepyFadeIn);
+
+    // Movement
+    head.position.x += head.userData.vx;
+    head.position.y += head.userData.vy + Math.sin(elapsed*3 + head.userData.bobPhase)*0.01;
+    head.position.z += head.userData.vz;
+    head.rotation.y += head.userData.spinSpeed;
+    head.rotation.x += head.userData.spinSpeed * 0.5;
+
+    // Wrap around tunnel
+    if(head.position.z > 8){
+      head.position.z = -25;
+      head.position.x = (Math.random()-0.5) * 6;
+      head.position.y = (Math.random()-0.5) * 4;
+    }
+
+    // Wiggle legs
+    if(head.userData.legs){
+      head.userData.legs.forEach((leg, i) => {
+        leg.rotation.x = Math.sin(elapsed*8 + i)*0.4;
+        leg.rotation.z = Math.cos(elapsed*8 + i)*0.4;
+      });
+    }
+
+    // Melting phase
+    if(elapsed > head.userData.meltStart && !head.userData.melted){
+      const meltProgress = Math.min(1, (elapsed - head.userData.meltStart) / 0.9);
+      // Squish vertically (melting downward) — overrides fade-in scale
+      head.scale.y = head.userData.scale * creepyFadeIn * (1 - meltProgress*0.8);
+      head.scale.x = head.userData.scale * creepyFadeIn * (1 + meltProgress*0.4);
+      head.scale.z = head.userData.scale * creepyFadeIn * (1 + meltProgress*0.4);
+      head.position.y -= 0.02 * meltProgress;
+      // Eyes droop down (find them and lower)
+      head.children.forEach(child => {
+        if(child.material && child.material.color && child.geometry.type === 'SphereGeometry'){
+          // Eyes/pupils — lower them
+          if(Math.abs(child.position.x) > 0.1 && child.position.y > 0){
+            child.position.y -= 0.015 * meltProgress;
+          }
+        }
+      });
+    }
+
+    // Explosion
+    if(elapsed > head.userData.explodeAt && !head.userData.exploded){
+      head.userData.exploded = true;
+      explodeHead(head);
+      head.visible = false;
+    }
+  }
+
+  // Update shrapnel
+  for(let i = tunnelGroup.shrapnel.length-1; i >= 0; i--){
+    const p = tunnelGroup.shrapnel[i];
+    p.position.x += p.userData.vx;
+    p.position.y += p.userData.vy;
+    p.position.z += p.userData.vz;
+    p.userData.vy -= 0.03;
+    p.rotation.x += 0.1;
+    p.rotation.y += 0.15;
+    p.userData.life -= 0.02;
+    p.scale.setScalar(Math.max(0.01, p.userData.life * 0.5));
+    if(p.userData.life <= 0){
+      tunnelGroup.remove(p);
+      tunnelGroup.shrapnel.splice(i, 1);
+    }
+  }
+
+  // Camera shake — gentle during cute phase, intense during creepy phase
+  const shake = elapsed < 10 ? 0.02 : Math.min(0.15, 0.02 + (elapsed - 10) * 0.013);
+  tunnelCam.position.x = Math.sin(elapsed*15) * shake;
+  tunnelCam.position.y = Math.cos(elapsed*12) * shake * 0.8;
+
+  // Render 3D
+  tunnelRenderer.render(tunnelScene, tunnelCam);
+
+  // 2D overlay — melting drips & flashes
+  drawWonkaOverlay(elapsed);
+
+  raf(animateWonka);
+}
+
+function explodeHead(head){
+  // Spawn 18 shrapnel particles
+  const colors = [0xc83020, 0xffaa00, 0x44ff44, 0xff0066, 0xaa00ff, 0xffffff];
+  for(let i=0;i<18;i++){
+    const piece = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15, 0.15, 0.15),
+      new THREE.MeshStandardMaterial({
+        color: colors[i % colors.length],
+        emissive: colors[i % colors.length],
+        emissiveIntensity: 0.5
+      })
+    );
+    piece.position.copy(head.position);
+    const ang = Math.random() * Math.PI*2;
+    const elev = (Math.random()-0.5) * Math.PI;
+    const spd = 0.2 + Math.random()*0.3;
+    piece.userData = {
+      vx: Math.cos(ang)*Math.cos(elev)*spd,
+      vy: Math.sin(elev)*spd + 0.2,
+      vz: Math.sin(ang)*Math.cos(elev)*spd,
+      life: 1.0
+    };
+    tunnelGroup.add(piece);
+    tunnelGroup.shrapnel.push(piece);
+  }
+}
+
+// ═══════════════════════════════════════════
+// TOY PARADE — cute (0-10s) → creepy (10-20s)
+// Persistent toy objects drawn on overlay canvas
+// Drawers: Mickey, Teddy, Balloon, Rocking horse, Clown, Bunny, Doll, Ducky
+// ═══════════════════════════════════════════
+let parade = []; // toy instances
+
+function initToyParade(){
+  parade = [];
+  const drawers = [drawMickey, drawTeddy, drawBalloon, drawRockingHorse, drawClown, drawBunny, drawDoll, drawDucky];
+  const count = innerWidth < 600 ? 10 : 16;
+  for(let i=0;i<count;i++){
+    parade.push({
+      drawer: drawers[i % drawers.length],
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      vx: (Math.random()-0.5) * 1.5,
+      vy: (Math.random()-0.5) * 1.5,
+      scale: 0.7 + Math.random() * 0.5,
+      rot: (Math.random()-0.5) * 0.3,
+      rotSpeed: (Math.random()-0.5) * 0.02,
+      bobPhase: Math.random() * Math.PI*2,
+      bobAmp: 5 + Math.random() * 10,
+      // For creep phase: each toy has its own glitch flicker rate
+      glitchPhase: Math.random() * Math.PI*2,
+    });
+  }
+}
+
+function drawWonkaOverlay(elapsed){
+  const ctx = wonkaOverlayCtx;
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+  if(parade.length === 0) initToyParade();
+
+  // creep amount: 0 during first 9s, ramps 0→1 from 9s to 11s, full creep at 11s onward
+  const creep = Math.max(0, Math.min(1, (elapsed - 9) / 2));
+
+  // Move + draw each toy
+  for(const toy of parade){
+    toy.x += toy.vx;
+    toy.y += toy.vy;
+    toy.rot += toy.rotSpeed;
+    // Bounce off edges
+    if(toy.x < -80) toy.x = innerWidth + 60;
+    if(toy.x > innerWidth + 80) toy.x = -60;
+    if(toy.y < -80) toy.y = innerHeight + 60;
+    if(toy.y > innerHeight + 80) toy.y = -60;
+
+    const yBob = Math.sin(elapsed*2 + toy.bobPhase) * toy.bobAmp;
+
+    ctx.save();
+    ctx.translate(toy.x, toy.y + yBob);
+
+    // Apply glitch jitter once creep kicks in
+    if(creep > 0.5){
+      const jitter = (Math.sin(elapsed*40 + toy.glitchPhase) > 0.7) ? (Math.random()-0.5)*8*creep : 0;
+      ctx.translate(jitter, jitter*0.5);
+    }
+
+    ctx.rotate(toy.rot + creep * Math.sin(elapsed*3 + toy.glitchPhase) * 0.3);
+    ctx.scale(toy.scale, toy.scale);
+    toy.drawer(ctx, elapsed, creep);
+    ctx.restore();
+  }
+
+  // Melting drips that drop down the screen during melt phase (last 3s)
+  if(elapsed > 17.0){
+    const meltAmt = Math.min(1, (elapsed - 17.0) / 2.5);
+    for(let i=0;i<10;i++){
+      const x = (i+0.5) * (innerWidth/10) + Math.sin(elapsed*2 + i)*30;
+      const y = (elapsed-17.0) * 350 * (0.8 + Math.random()*0.4) + (i%2)*40;
+      ctx.fillStyle = ['rgba(180,30,30,0.85)','rgba(60,170,60,0.7)','rgba(180,140,100,0.85)','rgba(120,50,160,0.75)','rgba(220,40,40,0.9)'][i%5];
+      ctx.beginPath();
+      ctx.ellipse(x, y, 12, 30, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x-4, y-30);
+      ctx.lineTo(x+4, y-30);
+      ctx.lineTo(x+1, y-220);
+      ctx.lineTo(x-1, y-220);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+// ─────────────────────────────────────────
+// TOY DRAWERS — each takes (ctx, t, creep)
+// creep 0..1 = how creepy (0=cute, 1=horror)
+// ─────────────────────────────────────────
+
+function blood(ctx, x, y, w=8, h=20){
+  ctx.fillStyle = '#a01818';
+  ctx.beginPath();
+  ctx.ellipse(x, y, w*0.4, h*0.5, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x-w*0.2, y);
+  ctx.lineTo(x+w*0.2, y);
+  ctx.lineTo(x+w*0.1, y-h*1.5);
+  ctx.lineTo(x-w*0.1, y-h*1.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// ── MICKEY MOUSE ──
+function drawMickey(ctx, t, creep){
+  // Head silhouette — black with two ears
+  ctx.fillStyle = creep > 0.5 ? '#0a0a0a' : '#1a1a1a';
+  // Big head
+  ctx.beginPath(); ctx.arc(0, 0, 35, 0, Math.PI*2); ctx.fill();
+  // Ears
+  ctx.beginPath(); ctx.arc(-26, -28, 18, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(26, -28, 18, 0, Math.PI*2); ctx.fill();
+
+  // Face area — beige
+  const faceCol = creep > 0.7 ? '#888070' : '#f4d8a8';
+  ctx.fillStyle = faceCol;
+  ctx.beginPath(); ctx.ellipse(0, 8, 24, 18, 0, 0, Math.PI*2); ctx.fill();
+
+  if(creep < 0.5){
+    // CUTE Mickey — happy eyes, smile
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(-9, -8, 5, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9, -8, 5, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(-9, -6, 2.5, 5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9, -6, 2.5, 5, 0, 0, Math.PI*2); ctx.fill();
+    // Nose
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(0, 5, 6, 4, 0, 0, Math.PI*2); ctx.fill();
+    // Smile
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 10, 8, 0.2, Math.PI - 0.2); ctx.stroke();
+  } else {
+    // CREEPY Mickey — bloodshot wide eyes, jagged grin
+    // Bloodshot whites
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-10, -8, 7, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -8, 7, 0, Math.PI*2); ctx.fill();
+    // Red veins
+    ctx.strokeStyle = '#c81818'; ctx.lineWidth = 0.8;
+    for(let i=0;i<5;i++){
+      const a=i*1.2;
+      ctx.beginPath();
+      ctx.moveTo(-10+Math.cos(a)*6, -8+Math.sin(a)*6);
+      ctx.lineTo(-10+Math.cos(a)*2, -8+Math.sin(a)*2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(10+Math.cos(a)*6, -8+Math.sin(a)*6);
+      ctx.lineTo(10+Math.cos(a)*2, -8+Math.sin(a)*2);
+      ctx.stroke();
+    }
+    // Pupils — small, dilated, jittering
+    ctx.fillStyle = '#000';
+    const jx = Math.sin(t*15) * 1.5;
+    ctx.beginPath(); ctx.arc(-10+jx, -8, 2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10-jx, -8, 2, 0, Math.PI*2); ctx.fill();
+    // Black tear from one eye
+    ctx.fillStyle = '#000';
+    ctx.fillRect(-11, -5, 2, 12 + creep*8);
+    // Nose dripping blood
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(0, 5, 6, 4, 0, 0, Math.PI*2); ctx.fill();
+    if(creep > 0.6) blood(ctx, 0, 8, 10, 14*creep);
+    // Sharp jagged grin
+    ctx.strokeStyle = '#600'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#1a0000';
+    ctx.beginPath();
+    ctx.moveTo(-12, 13);
+    for(let i=-10;i<=10;i+=2){
+      ctx.lineTo(i, 13 + (i%4===0 ? 6 : 0));
+    }
+    ctx.lineTo(12, 13);
+    ctx.lineTo(12, 18);
+    ctx.lineTo(-12, 18);
+    ctx.closePath();
+    ctx.fill();
+    // Teeth gleams
+    ctx.fillStyle = '#e8d8b8';
+    for(let i=-9;i<=9;i+=4){
+      ctx.beginPath();
+      ctx.moveTo(i, 13); ctx.lineTo(i+2, 17); ctx.lineTo(i-2, 17);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
+// ── TEDDY BEAR ──
+function drawTeddy(ctx, t, creep){
+  const fur = creep > 0.6 ? '#5a3a1a' : '#a87838';
+  const darkFur = creep > 0.6 ? '#3a1a08' : '#7a5028';
+  // Body
+  ctx.fillStyle = fur;
+  ctx.beginPath(); ctx.ellipse(0, 18, 28, 24, 0, 0, Math.PI*2); ctx.fill();
+  // Head
+  ctx.beginPath(); ctx.arc(0, -10, 26, 0, Math.PI*2); ctx.fill();
+  // Ears
+  ctx.fillStyle = darkFur;
+  ctx.beginPath(); ctx.arc(-18, -28, 9, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(18, -28, 9, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#f4d4a8';
+  ctx.beginPath(); ctx.arc(-18, -28, 5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(18, -28, 5, 0, Math.PI*2); ctx.fill();
+  // Snout
+  ctx.fillStyle = '#f4d4a8';
+  ctx.beginPath(); ctx.ellipse(0, 2, 12, 9, 0, 0, Math.PI*2); ctx.fill();
+  // Nose
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(0, -2, 4, 3, 0, 0, Math.PI*2); ctx.fill();
+
+  if(creep < 0.5){
+    // CUTE — happy eyes
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-10, -12, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -12, 3, 0, Math.PI*2); ctx.fill();
+    // Highlights
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-9, -13, 1, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, -13, 1, 0, Math.PI*2); ctx.fill();
+    // Smile
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 4, 5, 0.2, Math.PI - 0.2); ctx.stroke();
+    // Belly patch
+    ctx.fillStyle = '#f4d4a8';
+    ctx.beginPath(); ctx.ellipse(0, 22, 14, 12, 0, 0, Math.PI*2); ctx.fill();
+  } else {
+    // CREEPY — one button eye missing/hanging, stuffing leaking, X eye
+    // Left eye — X stitch (button popped off)
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-14, -16); ctx.lineTo(-6, -8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-6, -16); ctx.stroke();
+    // Right eye — glowing red dot
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(10, -12, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#c81818';
+    ctx.beginPath(); ctx.arc(10, -12, 2.5, 0, Math.PI*2); ctx.fill();
+    // Mouth — stitched closed, threads coming loose
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for(let i=-8;i<=8;i+=4){
+      ctx.moveTo(i, 4); ctx.lineTo(i+2, 8);
+    }
+    ctx.stroke();
+    // Stuffing leaking from chest
+    if(creep > 0.65){
+      ctx.fillStyle = '#fff8e0';
+      for(let i=0;i<6;i++){
+        ctx.beginPath();
+        ctx.arc(-8 + i*3, 16 + Math.sin(i)*4, 3 + Math.random(), 0, Math.PI*2);
+        ctx.fill();
+      }
+      // Torn fabric edge
+      ctx.strokeStyle = '#4a2818'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 16);
+      for(let i=-12;i<=12;i+=3){
+        ctx.lineTo(i, 16 + (i%2===0 ? -3 : 3));
+      }
+      ctx.stroke();
+    }
+    // Blood drip from ear
+    if(creep > 0.7) blood(ctx, -18, -22, 6, 12*creep);
+  }
+}
+
+// ── BALLOON ──
+function drawBalloon(ctx, t, creep){
+  const col = creep > 0.6 ? '#5a0a0a' : '#e91e63';
+  ctx.fillStyle = col;
+  // Balloon body
+  ctx.beginPath();
+  ctx.ellipse(0, -10, 22, 28, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Highlight
+  ctx.fillStyle = creep > 0.6 ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(-8, -18, 5, 9, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Knot
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(-4, 16); ctx.lineTo(4, 16); ctx.lineTo(0, 22); ctx.closePath();
+  ctx.fill();
+  // String
+  ctx.strokeStyle = creep > 0.6 ? '#444' : '#888';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, 22);
+  for(let i=0;i<5;i++){
+    const sx = Math.sin(t*2 + i)*3;
+    ctx.lineTo(sx, 22 + i*8);
+  }
+  ctx.stroke();
+  if(creep > 0.5){
+    // Sad face emerging on balloon
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-7, -14, 2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -14, 2, 0, Math.PI*2); ctx.fill();
+    // Frown
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, -2, 5, Math.PI + 0.2, -0.2); ctx.stroke();
+    // Crack lines
+    if(creep > 0.75){
+      ctx.strokeStyle = '#2a0000'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-10, -18); ctx.lineTo(-3, -8); ctx.lineTo(-8, 2); ctx.lineTo(2, 10);
+      ctx.stroke();
+    }
+  }
+}
+
+// ── ROCKING HORSE ──
+function drawRockingHorse(ctx, t, creep){
+  const bodyCol = creep > 0.6 ? '#3a2818' : '#d8a070';
+  ctx.fillStyle = bodyCol;
+  // Body
+  ctx.beginPath(); ctx.ellipse(0, 0, 30, 14, 0, 0, Math.PI*2); ctx.fill();
+  // Neck + head
+  ctx.fillStyle = bodyCol;
+  ctx.beginPath();
+  ctx.moveTo(18, -2);
+  ctx.lineTo(28, -16);
+  ctx.lineTo(36, -10);
+  ctx.lineTo(34, 4);
+  ctx.lineTo(22, 8);
+  ctx.closePath(); ctx.fill();
+  // Snout
+  ctx.beginPath(); ctx.ellipse(34, -2, 6, 5, 0.2, 0, Math.PI*2); ctx.fill();
+  // Mane
+  ctx.strokeStyle = creep > 0.6 ? '#1a0a00' : '#a85020';
+  ctx.lineWidth = 2;
+  for(let i=0;i<5;i++){
+    ctx.beginPath();
+    ctx.moveTo(18 + i*2, -2);
+    ctx.lineTo(15 + i*2, -14 - i);
+    ctx.stroke();
+  }
+  // Legs
+  ctx.fillStyle = bodyCol;
+  ctx.fillRect(-14, 10, 5, 16);
+  ctx.fillRect(8, 10, 5, 16);
+  // Rocker
+  ctx.strokeStyle = creep > 0.6 ? '#2a1808' : '#a06030';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-22, 22);
+  ctx.quadraticCurveTo(0, 32, 22, 22);
+  ctx.stroke();
+
+  if(creep < 0.5){
+    // Eye — cute
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(30, -8, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(30, -8, 1.5, 0, Math.PI*2); ctx.fill();
+  } else {
+    // Hollow eye + bleeding
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(30, -8, 3, 0, Math.PI*2); ctx.fill();
+    if(creep > 0.6) blood(ctx, 30, -5, 5, 10*creep);
+    // Snapped leg
+    ctx.fillStyle = bodyCol;
+    ctx.save(); ctx.translate(8, 14); ctx.rotate(0.4);
+    ctx.fillRect(-2, 0, 5, 14); ctx.restore();
+  }
+}
+
+// ── EVIL CLOWN ──
+function drawClown(ctx, t, creep){
+  const skin = creep > 0.6 ? '#d8d8d8' : '#f8e8d8';
+  // Head
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*2); ctx.fill();
+  // Hair (orange tufts)
+  ctx.fillStyle = creep > 0.6 ? '#5a0808' : '#ff6b35';
+  ctx.beginPath(); ctx.arc(-22, -10, 14, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(22, -10, 14, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -22, 12, 0, Math.PI*2); ctx.fill();
+  // Eyes — diamond/star markings around them
+  ctx.fillStyle = creep > 0.6 ? '#600' : '#c81818';
+  ctx.beginPath();
+  ctx.moveTo(-11, -8); ctx.lineTo(-15, -3); ctx.lineTo(-11, 2); ctx.lineTo(-7, -3); ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(11, -8); ctx.lineTo(15, -3); ctx.lineTo(11, 2); ctx.lineTo(7, -3); ctx.closePath();
+  ctx.fill();
+  // Eye whites
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(-11, -3, 3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(11, -3, 3, 0, Math.PI*2); ctx.fill();
+  // Pupils
+  ctx.fillStyle = '#000';
+  const jx = creep > 0.5 ? Math.sin(t*20)*1.2 : 0;
+  ctx.beginPath(); ctx.arc(-11+jx, -3, 1.8, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(11-jx, -3, 1.8, 0, Math.PI*2); ctx.fill();
+  // Red nose
+  ctx.fillStyle = '#c81818';
+  ctx.beginPath(); ctx.arc(0, 4, 5, 0, Math.PI*2); ctx.fill();
+  // Mouth
+  if(creep < 0.5){
+    // Cute smile
+    ctx.fillStyle = '#c81818';
+    ctx.beginPath(); ctx.arc(0, 12, 8, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(0, 11, 6, 0, Math.PI); ctx.fill();
+  } else {
+    // Wide bloody grin with teeth
+    ctx.fillStyle = '#1a0000';
+    ctx.beginPath(); ctx.ellipse(0, 13, 13, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e8d8a8';
+    for(let i=-10;i<=10;i+=4){
+      ctx.beginPath();
+      ctx.moveTo(i, 10); ctx.lineTo(i+1.5, 16); ctx.lineTo(i-1.5, 16); ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#c81818';
+    for(let i=-12;i<=12;i+=8) blood(ctx, i, 18+Math.random()*4, 4, 14*creep);
+  }
+}
+
+// ── BUNNY ──
+function drawBunny(ctx, t, creep){
+  const fur = creep > 0.6 ? '#888' : '#fff';
+  ctx.fillStyle = fur;
+  // Body
+  ctx.beginPath(); ctx.ellipse(0, 15, 22, 18, 0, 0, Math.PI*2); ctx.fill();
+  // Head
+  ctx.beginPath(); ctx.arc(0, -8, 20, 0, Math.PI*2); ctx.fill();
+  // Long ears
+  ctx.save(); ctx.translate(-10, -26); ctx.rotate(-0.2);
+  ctx.beginPath(); ctx.ellipse(0, 0, 5, 18, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ffb0c8';
+  ctx.beginPath(); ctx.ellipse(0, 2, 2.5, 12, 0, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = fur;
+  ctx.save(); ctx.translate(10, -26); ctx.rotate(0.2);
+  ctx.beginPath(); ctx.ellipse(0, 0, 5, 18, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ffb0c8';
+  ctx.beginPath(); ctx.ellipse(0, 2, 2.5, 12, 0, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+  // Pink nose
+  ctx.fillStyle = '#ff80a0';
+  ctx.beginPath(); ctx.ellipse(0, -2, 3, 2, 0, 0, Math.PI*2); ctx.fill();
+
+  if(creep < 0.5){
+    // Cute eyes
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-7, -10, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -10, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-6, -11, 1, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, -11, 1, 0, Math.PI*2); ctx.fill();
+    // Whiskers
+    ctx.strokeStyle = '#888'; ctx.lineWidth = 0.7;
+    for(let i=-1;i<=1;i+=1){
+      ctx.beginPath();
+      ctx.moveTo(-3, 0); ctx.lineTo(-12, -2 + i*2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(3, 0); ctx.lineTo(12, -2 + i*2); ctx.stroke();
+    }
+  } else {
+    // Black hollow eyes
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-7, -10, 4, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -10, 4, 0, Math.PI*2); ctx.fill();
+    if(creep > 0.65){
+      blood(ctx, -7, -6, 4, 10*creep);
+      blood(ctx, 7, -6, 4, 10*creep);
+    }
+    // Sharp fangs
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(-3, 0); ctx.lineTo(-5, 8); ctx.lineTo(-1, 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(3, 0); ctx.lineTo(5, 8); ctx.lineTo(1, 4); ctx.closePath(); ctx.fill();
+  }
+}
+
+// ── PORCELAIN DOLL ──
+function drawDoll(ctx, t, creep){
+  const skin = creep > 0.6 ? '#c0a890' : '#f4d8c0';
+  // Head
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(0, -8, 22, 0, Math.PI*2); ctx.fill();
+  // Hair — pigtails
+  ctx.fillStyle = creep > 0.6 ? '#3a1010' : '#c8b830';
+  ctx.beginPath(); ctx.ellipse(-20, -8, 8, 14, -0.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(20, -8, 8, 14, 0.2, 0, Math.PI*2); ctx.fill();
+  // Bangs
+  ctx.beginPath();
+  ctx.moveTo(-16, -22); ctx.quadraticCurveTo(0, -30, 16, -22); ctx.quadraticCurveTo(10, -15, 0, -16); ctx.quadraticCurveTo(-10, -15, -16, -22); ctx.fill();
+  // Dress body
+  ctx.fillStyle = creep > 0.6 ? '#4a1818' : '#ff80b0';
+  ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(14, 12); ctx.lineTo(22, 32); ctx.lineTo(-22, 32); ctx.closePath(); ctx.fill();
+  // Cheeks
+  if(creep < 0.5){
+    ctx.fillStyle = 'rgba(255,150,170,0.6)';
+    ctx.beginPath(); ctx.arc(-11, 0, 4, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, 0, 4, 0, Math.PI*2); ctx.fill();
+  }
+  // Eyes — big round
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(-8, -8, 5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(8, -8, 5, 0, Math.PI*2); ctx.fill();
+  if(creep < 0.5){
+    ctx.fillStyle = '#2080c0';
+    ctx.beginPath(); ctx.arc(-8, -8, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, -8, 3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-8, -8, 1.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, -8, 1.5, 0, Math.PI*2); ctx.fill();
+    // Small smile
+    ctx.strokeStyle = '#c81848'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 4, 4, 0.2, Math.PI-0.2); ctx.stroke();
+  } else {
+    // Pupils gone solid black, crack lines on porcelain
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-8, -8, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, -8, 3, 0, Math.PI*2); ctx.fill();
+    // Cracks
+    ctx.strokeStyle = '#2a0000'; ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-22, -8); ctx.lineTo(-12, -5); ctx.lineTo(-15, 4); ctx.lineTo(-3, 8);
+    ctx.moveTo(12, -22); ctx.lineTo(8, -12); ctx.lineTo(15, -2);
+    ctx.stroke();
+    // Mouth stitched
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(8, 6); ctx.stroke();
+    for(let i=-7;i<=7;i+=3){
+      ctx.beginPath(); ctx.moveTo(i, 4); ctx.lineTo(i+1.5, 8); ctx.stroke();
+    }
+    if(creep > 0.7) blood(ctx, 0, 8, 8, 12*creep);
+  }
+}
+
+// ── RUBBER DUCKY ──
+function drawDucky(ctx, t, creep){
+  const yellow = creep > 0.6 ? '#a89010' : '#ffd92e';
+  ctx.fillStyle = yellow;
+  // Body
+  ctx.beginPath(); ctx.ellipse(0, 8, 24, 16, 0, 0, Math.PI*2); ctx.fill();
+  // Head
+  ctx.beginPath(); ctx.arc(-10, -8, 14, 0, Math.PI*2); ctx.fill();
+  // Beak
+  ctx.fillStyle = creep > 0.6 ? '#7a3008' : '#ff9020';
+  ctx.beginPath();
+  ctx.moveTo(-24, -6); ctx.lineTo(-32, -4); ctx.lineTo(-24, 0); ctx.closePath(); ctx.fill();
+  // Tail tuft
+  ctx.fillStyle = yellow;
+  ctx.beginPath();
+  ctx.moveTo(22, 4); ctx.lineTo(30, -2); ctx.lineTo(28, 8); ctx.closePath(); ctx.fill();
+  // Wing
+  ctx.fillStyle = creep > 0.6 ? '#806810' : '#e8b020';
+  ctx.beginPath(); ctx.ellipse(5, 8, 12, 8, 0, 0, Math.PI*2); ctx.fill();
+
+  if(creep < 0.5){
+    // Cute eye
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-12, -10, 3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-11, -11, 1, 0, Math.PI*2); ctx.fill();
+  } else {
+    // Dead X eye
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-15, -13); ctx.lineTo(-9, -7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-15, -7); ctx.lineTo(-9, -13); ctx.stroke();
+    // Crack
+    ctx.strokeStyle = '#2a0000'; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(-22, -8); ctx.lineTo(-14, -4); ctx.lineTo(-18, 4); ctx.stroke();
+    if(creep > 0.7) blood(ctx, -10, 4, 5, 12*creep);
+  }
+}
+
+function transitionToHB(){
+  wonkaRunning = false;
+  strobeActive = false;
+
+  gsap.to('#scene3', {
+    opacity: 0,
+    duration: 0.8,
+    onComplete: () => {
+      $('scene3').classList.add('hidden');
+      if(wonkaOverlayCtx) wonkaOverlayCtx.clearRect(0, 0, innerWidth, innerHeight);
+    }
+  });
+
+  stopCircusMusic(1500);
+  showHappyBirthday();
+}
+
+// ═══════════════════════════════════════════
+// HAPPY BIRTHDAY FINALE
+// ═══════════════════════════════════════════
+function showHappyBirthday(){
+  setTimeout(() => {
+    const s4 = $('scene4');
+    s4.classList.remove('hidden');
+    gsap.to(s4, { opacity: 1, duration: 1 });
+
+    // Sparkles
+    const sc = $('sparkle-canvas');
+    gsap.to(sc, { opacity: 1, duration: 1 });
+    startSparkles();
+
+    // Build & animate title
+    const title = $('hb-title');
+    title.innerHTML = '';
+    [...'Happy Birthday! 🎉'].forEach(ch => {
+      const span = document.createElement('span');
+      span.className = 'hb-letter';
+      span.textContent = ch;
+      title.appendChild(span);
+    });
+
+    const letters = document.querySelectorAll('.hb-letter');
+    gsap.to(letters, {
+      opacity: 1, y: 0, rotation: 0,
+      duration: 0.6, stagger: 0.06,
+      ease: 'back.out(2)', delay: 0.3
+    });
+    gsap.to('#hb-sub', { opacity: 1, duration: 0.8, delay: 1.8 });
+
+    // Confetti rain
+    setTimeout(() => {
+      const end = Date.now() + 6000;
+      (function frame(){
+        confetti({
+          particleCount: 4,
+          angle: 60, spread: 55,
+          origin: { x: 0, y: 1 },
+          colors: ['#ff6b9d','#c44dff','#ffd700','#ff9f43','#00d2ff']
+        });
+        confetti({
+          particleCount: 4,
+          angle: 120, spread: 55,
+          origin: { x: 1, y: 1 },
+          colors: ['#ff6b9d','#c44dff','#ffd700','#ff9f43','#00d2ff']
+        });
+        if(Date.now() < end) raf(frame);
+      })();
+    }, 800);
+  }, 600);
+}
+
+// Sparkles
+let sparkleActive = false;
+function startSparkles(){
+  sparkleActive = true;
+  const cv = $('sparkle-canvas');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const ctx = cv.getContext('2d');
+  let particles = [];
+  function draw(){
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if(sparkleActive && Math.random() < 0.5){
+      particles.push({
+        x: Math.random()*cv.width, y: Math.random()*cv.height,
+        sz: Math.random()*8+3,
+        col: ['#ffd700','#ff6b9d','#c44dff','#fff','#00d2ff'][Math.floor(Math.random()*5)],
+        life: 1, decay: Math.random()*0.016+0.007, vy: -(Math.random()*1.5+0.3)
+      });
+    }
+    particles = particles.filter(p => p.life > 0);
+    for(const p of particles){
+      p.y += p.vy; p.life -= p.decay;
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.col; ctx.shadowBlur = 14; ctx.shadowColor = p.col;
+      drawStar(ctx, p.x, p.y, p.sz);
+      ctx.restore();
+    }
+    if(sparkleActive || particles.length > 0) raf(draw);
+  }
+  function drawStar(ctx, x, y, r){
+    ctx.beginPath();
+    for(let i=0;i<4;i++){
+      const a = (i/4)*Math.PI*2 - Math.PI/2, ia = a + Math.PI/4;
+      ctx.lineTo(x+Math.cos(a)*r, y+Math.sin(a)*r);
+      ctx.lineTo(x+Math.cos(ia)*r*0.38, y+Math.sin(ia)*r*0.38);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  draw();
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.addEventListener('load', () => {
+  initGiftBox();
+  // GSAP intro animation for the pull tag
+  gsap.to('#pull-tag', {
+    y: -10, rotation: 6,
+    duration: 1.2, repeat: -1, yoyo: true,
+    ease: 'sine.inOut'
+  });
+});
+
+addEventListener('resize', () => {
+  if($('wonka-canvas')){
+    $('wonka-canvas').width = innerWidth;
+    $('wonka-canvas').height = innerHeight;
+  }
+  if(tunnelRenderer){
+    tunnelCam.aspect = innerWidth / innerHeight;
+    tunnelCam.updateProjectionMatrix();
+    tunnelRenderer.setSize(innerWidth, innerHeight);
+  }
+});
+</script>
+</body>
+</html>
